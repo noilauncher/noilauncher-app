@@ -1,0 +1,55 @@
+name: Rilis NoiLauncher
+on:
+  workflow_dispatch:
+    inputs:
+      catatan:
+        description: "Apa yang baru?"
+        default: "Perbaikan dan pembaruan"
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    env:
+      OAUTH_CLIENT_ID: ${{ secrets.OAUTH_CLIENT_ID }}
+      CURSEFORGE_API_KEY: ${{ secrets.CURSEFORGE_API_KEY }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          submodules: recursive
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: "21"
+      - uses: gradle/actions/setup-gradle@v5
+      - name: Setup Android NDK
+        run: |
+          ndk=$(ls -d "$ANDROID_HOME"/ndk/* 2>/dev/null | sort -V | tail -1)
+          if [ -z "$ndk" ] || [ ! -f "$ndk/source.properties" ]; then
+            sdkmanager --install "ndk;27.0.12077973"
+            ndk=$(ls -d "$ANDROID_HOME"/ndk/* | sort -V | tail -1)
+          fi
+          echo "ANDROID_NDK_HOME=$ndk" >> "$GITHUB_ENV"
+      - name: Build APK
+        run: |
+          chmod +x gradlew
+          mkdir dist
+          for arch in arm64 arm; do
+            ./gradlew ZalithLauncher:assembleDebug -Darch=$arch \
+              -Plauncher_version_code=$((200053 + ${{ github.run_number }})) \
+              -Plauncher_version_name=1.0.${{ github.run_number }}
+            for f in ZalithLauncher/build/outputs/apk/debug/*.apk; do
+              cp "$f" "dist/NoiLauncher-1.0.${{ github.run_number }}-$arch.apk"
+            done
+            rm -rf ZalithLauncher/build/outputs/apk
+          done
+      - name: Buat Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          CATATAN: ${{ inputs.catatan }}
+        run: |
+          gh release create "v1.0.${{ github.run_number }}" dist/*.apk \
+            --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
+            --title "NoiLauncher 1.0.${{ github.run_number }}" --notes "$CATATAN"
