@@ -18,6 +18,7 @@
 
 package com.movtery.zalithlauncher.ui.screens.content.elements
 
+import androidx.compose.ui.graphics.asAndroidBitmap
 import android.graphics.Matrix
 import android.os.Build
 import androidx.compose.runtime.Composable
@@ -201,6 +202,11 @@ private class GlassNode(
                     dstOffset = IntOffset(bounds.left.roundToInt(), bounds.top.roundToInt()),
                     dstSize = IntSize(bounds.width.roundToInt(), bounds.height.roundToInt())
                 )
+                if (android.os.Build.VERSION.SDK_INT >= 33) {
+                    val card = android.graphics.RectF(0f, 0f, size.width, size.height)
+                    androidMatrix.mapRect(card)
+                    drawLens(nativeCanvas, bitmap.asAndroidBitmap(), bounds, card)
+                }
             } else {
                 store.glassLayer?.let { layer ->
                     this@drawGlass.translate(bounds.left, bounds.top) {

@@ -18,6 +18,8 @@
 
 package com.movtery.zalithlauncher.ui.components
 
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
@@ -50,6 +52,17 @@ private fun flatCardElevation() = CardDefaults.cardElevation(
     disabledElevation = 0.dp
 )
 
+// Tepi kaca: kilau putih dengan sedikit pembiasan biru dan merah muda
+private val glassRim = BorderStroke(
+    1.5.dp,
+    Brush.verticalGradient(
+        0f to Color.White.copy(alpha = 0.30f),
+        0.2f to Color(0x61707070),
+        0.85f to Color(0x61707070),
+        1f to Color.White.copy(alpha = 0.14f)
+    )
+)
+
 /**
  * 背景卡片组件，
  * 使用方式与原本的[Card]无异，但[BackgroundCard]配置了更舒适的背景颜色
@@ -58,7 +71,7 @@ private fun flatCardElevation() = CardDefaults.cardElevation(
 fun BackgroundCard(
     modifier: Modifier = Modifier,
     influencedByBackground: Boolean = true,
-    shape: Shape = CardDefaults.shape,
+    shape: Shape = RoundedCornerShape(30.dp),
     colors: CardColors = CardDefaults.cardColors(
         containerColor = cardColor(influencedByBackground),
         contentColor = onCardColor()
@@ -73,7 +86,7 @@ fun BackgroundCard(
         shape = shape,
         colors = colors,
         elevation = elevation,
-        border = border,
+        border = border ?: glassRim,
     ) {
         Column(
             modifier = Modifier.backgroundGlass(blur, colors.containerColor, influencedByBackground),
@@ -90,7 +103,7 @@ fun BackgroundCard(
 fun BackgroundCard(
     modifier: Modifier = Modifier,
     influencedByBackground: Boolean = true,
-    shape: Shape = CardDefaults.shape,
+    shape: Shape = RoundedCornerShape(30.dp),
     colors: CardColors = CardDefaults.cardColors(
         containerColor = cardColor(influencedByBackground),
         contentColor = onCardColor(),
@@ -108,7 +121,7 @@ fun BackgroundCard(
         shape = shape,
         colors = colors,
         elevation = elevation,
-        border = border,
+        border = border ?: glassRim,
         onClick = onClick,
         enabled = enabled,
     ) {
