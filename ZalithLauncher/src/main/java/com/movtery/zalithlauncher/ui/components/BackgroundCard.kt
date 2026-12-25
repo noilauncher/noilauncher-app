@@ -71,7 +71,7 @@ private val glassRim = BorderStroke(
 fun BackgroundCard(
     modifier: Modifier = Modifier,
     influencedByBackground: Boolean = true,
-    shape: Shape = RoundedCornerShape(30.dp),
+    shape: Shape = RoundedCornerShape(4.dp),
     colors: CardColors = CardDefaults.cardColors(
         containerColor = cardColor(influencedByBackground),
         contentColor = onCardColor()

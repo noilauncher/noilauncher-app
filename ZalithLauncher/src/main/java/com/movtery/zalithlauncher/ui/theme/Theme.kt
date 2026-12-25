@@ -18,6 +18,7 @@
 
 package com.movtery.zalithlauncher.ui.theme
 
+import androidx.compose.ui.unit.dp
 import android.os.Build
 import androidx.compose.foundation.LocalOverscrollFactory
 import androidx.compose.material3.ColorScheme
@@ -681,10 +682,41 @@ fun ZalithLauncherTheme(
         LocalOverscrollFactory provides MiuixOverscrollFactory,
     ) {
         MaterialExpressiveTheme(
-            colorScheme = currentDisplayScheme,
+            colorScheme = currentDisplayScheme.noiOfficial(),
+            shapes = androidx.compose.material3.Shapes(
+                extraSmall = androidx.compose.foundation.shape.RoundedCornerShape(2.dp),
+                small = androidx.compose.foundation.shape.RoundedCornerShape(3.dp),
+                medium = androidx.compose.foundation.shape.RoundedCornerShape(4.dp),
+                large = androidx.compose.foundation.shape.RoundedCornerShape(4.dp),
+                extraLarge = androidx.compose.foundation.shape.RoundedCornerShape(6.dp)
+            ),
             motionScheme = MotionScheme.expressive(),
             typography = AppTypography,
             content = content
         )
     }
 }
+
+// Palet abu gelap dan hijau untuk semua halaman
+private fun androidx.compose.material3.ColorScheme.noiOfficial() = copy(
+    primary = androidx.compose.ui.graphics.Color(0xFF2FBF71),
+    onPrimary = androidx.compose.ui.graphics.Color(0xFF00210F),
+    primaryContainer = androidx.compose.ui.graphics.Color(0xFF008542),
+    onPrimaryContainer = androidx.compose.ui.graphics.Color(0xFFFFFFFF),
+    secondary = androidx.compose.ui.graphics.Color(0xFF8FD8B0),
+    secondaryContainer = androidx.compose.ui.graphics.Color(0xFF3A3A3A),
+    onSecondaryContainer = androidx.compose.ui.graphics.Color(0xFFFFFFFF),
+    background = androidx.compose.ui.graphics.Color(0xFF1E1E1F),
+    onBackground = androidx.compose.ui.graphics.Color(0xFFFFFFFF),
+    surface = androidx.compose.ui.graphics.Color(0xFF262626),
+    onSurface = androidx.compose.ui.graphics.Color(0xFFFFFFFF),
+    surfaceVariant = androidx.compose.ui.graphics.Color(0xFF353535),
+    onSurfaceVariant = androidx.compose.ui.graphics.Color(0xFFCFCFCF),
+    surfaceContainerLowest = androidx.compose.ui.graphics.Color(0xFF1A1A1A),
+    surfaceContainerLow = androidx.compose.ui.graphics.Color(0xFF222222),
+    surfaceContainer = androidx.compose.ui.graphics.Color(0xFF262626),
+    surfaceContainerHigh = androidx.compose.ui.graphics.Color(0xFF2E2E2E),
+    surfaceContainerHighest = androidx.compose.ui.graphics.Color(0xFF363636),
+    outline = androidx.compose.ui.graphics.Color(0xFF6B6B6B),
+    outlineVariant = androidx.compose.ui.graphics.Color(0xFF454545),
+)
