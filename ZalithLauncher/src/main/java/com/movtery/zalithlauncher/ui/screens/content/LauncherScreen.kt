@@ -1,4 +1,4 @@
-﻿/*
+/*
  * Zalith Launcher 2
  * Copyright (C) 2025-2026 MovTery <movtery228@qq.com> and contributors
  *
@@ -18,6 +18,30 @@
 
 package com.movtery.zalithlauncher.ui.screens.content
 
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.foundation.Image
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.core.Animatable
+import com.movtery.zalithlauncher.viewmodel.LocalBackgroundViewModel
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.LocalContentColor
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.sp
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
@@ -139,128 +163,108 @@ fun LauncherScreen(
     onOpenLink: (String) -> Unit,
     startGuideOnce: (GuideKeys.Keys) -> Unit,
 ) {
-    LaunchedEffect(Unit) {
-        //发起新手引导
-        startGuideOnce(GuideKeys.Main)
-    }
-
     BaseScreen(
         screenKey = NormalNavKey.LauncherMain,
         currentKey = backStackViewModel.mainScreen.currentKey
-    ) { isVisible ->
-        val isRtl = LocalLayoutDirection.current == LayoutDirection.Rtl
-        val dockedSide = LauncherSettings.launcherActionMenuSide.state
-        val dragState = rememberActionMenuDragState(
-            onCommit = { side -> LauncherSettings.launcherActionMenuSide.save(side) }
-        )
-        dragState.dockedSide = dockedSide
-        dragState.isRtl = isRtl
-
-        LaunchedEffect(isVisible) {
-            //屏幕切走时打断进行中的拖拽
-            if (!isVisible) dragState.onDragCancel()
-        }
-
-        BoxWithConstraints(
-            modifier = Modifier
-                .fillMaxSize()
-                .onGloballyPositioned { coordinates ->
-                    dragState.parentOrigin = coordinates.positionInRoot()
-                }
-        ) {
-            val parentWidthPx = constraints.maxWidth.toFloat()
-            dragState.parentWidthPx = parentWidthPx
-            dragState.outerPaddingPx = with(LocalDensity.current) { ActionMenuOuterPadding.toPx() }
-            dragState.menuSpanPx = parentWidthPx * (ActionMenuWeight / (ActionMenuWeight + ContentWeight))
-
-            //拖拽期间以预览侧为准
-            val effectiveSide = dragState.previewSide ?: dockedSide
-
-            //卡片尺寸与停泊槽内容区保持一致
-            val cardWidth = maxWidth * (ActionMenuWeight / (ActionMenuWeight + ContentWeight)) - ActionMenuOuterPadding
-            val cardHeight = maxHeight - ActionMenuOuterPadding * 2
-
-            val toAccountManageScreen: () -> Unit = {
+    ) { _ ->
+        NoiHome(
+            onPlay = onLaunchGame,
+            onAccount = {
                 backStackViewModel.mainScreen.navigateTo(
                     screenKey = NestedNavKey.AccountManager(FirstLoginMenu.NONE),
                     useClassEquality = true
                 )
-            }
-            val toVersionManageScreen: () -> Unit = {
+            },
+            onVersions = {
                 backStackViewModel.mainScreen.removeAndNavigateTo(
                     remove = NestedNavKey.VersionSettings::class,
                     screenKey = NormalNavKey.VersionsManager
                 )
-            }
-            val toVersionSettingsScreen: () -> Unit = {
-                VersionsManager.currentVersion.value?.let { version ->
-                    navigateToVersions(version)
-                }
-            }
+            },
+            onVersionSettings = navigateToVersions,
+            onOpenLink = onOpenLink
+        )
+    }
+}
 
-            // 内容区域
-            Row(modifier = Modifier.fillMaxSize()) {
-                // ActionMenu 对接到了 Start，留出空位
-                if (dockedSide == ActionMenuSide.START) {
-                    Spacer(modifier = Modifier.weight(ActionMenuWeight))
-                }
+// Beranda dengan susunan seperti launcher resmi
+@Composable
+private fun NoiHome(
+    onPlay: (Version?) -> Unit,
+    onAccount: () -> Unit,
+    onVersions: () -> Unit,
+    onVersionSettings: (Version) -> Unit,
+    onOpenLink: (String) -> Unit,
+) {
+    val version by VersionsManager.currentVersion.collectAsStateWithLifecycle()
+    val dockColor = Color(0xEB121117)
+    val box = RoundedCornerShape(6.dp)
+    val enter = remember { Animatable(0f) }
+    LaunchedEffect(Unit) { enter.animateTo(1f, tween(800, 250)) }
 
-                CompositionLocalProvider(
-                    LocalUriHandler provides object : UriHandler {
-                        override fun openUri(uri: String) {
-                            onOpenLink(uri)
-                        }
-                    }
-                ) {
-                    ContentMenu(
-                        modifier = Modifier
-                            .guideNode(
-                                key = GuideKeys.Main.Step.CardTip,
-                                holeShape = RectangleShape
-                            )
-                            .weight(ContentWeight)
-                            .offset { IntOffset(x = dragState.previewShift.value.roundToInt(), y = 0) },
-                        isVisible = isVisible,
-                        onLaunchGame = { version ->
-                            onLaunchGame(version)
-                        },
-                        onQuickPlayServer = onQuickPlayServer,
-                        onOpenVersionSettings = navigateToVersions
+    CompositionLocalProvider(LocalContentColor provides Color.White) {
+        Box(Modifier.fillMaxSize()) {
+            Row(
+                Modifier.align(Alignment.BottomCenter).fillMaxWidth()
+                    .graphicsLayer { translationY = (1f - enter.value) * size.height }
+                    .background(dockColor).padding(horizontal = 16.dp, vertical = 10.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Box(Modifier.weight(1f)) {
+                    Text(
+                        (version?.getVersionName() ?: "Pilih versi") + "  \u25BE",
+                        Modifier.border(1.dp, Color(0x33FFFFFF), box).clickable(onClick = onVersions).padding(12.dp),
+                        fontSize = 13.sp, maxLines = 1
                     )
                 }
-
-                // ActionMenu 对接到了 End，留出空位
-                if (dockedSide == ActionMenuSide.END) {
-                    Spacer(modifier = Modifier.weight(ActionMenuWeight))
-                }
-            }
-
-            CompositionLocalProvider(LocalActionMenuDrag provides dragState) {
+                val shine by rememberInfiniteTransition(label = "shine").animateFloat(
+                    0f, 1f, infiniteRepeatable(tween(4000, easing = LinearEasing)), label = "shine"
+                )
+                val press = remember { MutableInteractionSource() }
+                val pressed by press.collectIsPressedAsState()
                 Box(
-                    modifier = Modifier
-                        .offset {
-                            val translation = if (dragState.floating) {
-                                dragState.cardPosition
-                            } else {
-                                dragState.landingOf(effectiveSide) + dragState.settleOffset.value
-                            }
-                            val x = if (isRtl) parentWidthPx - cardWidth.toPx() - translation.x else translation.x
-                            IntOffset(x.roundToInt(), translation.y.roundToInt())
+                    Modifier.width(200.dp).height(46.dp)
+                        .graphicsLayer { val k = if (pressed) 0.96f else 1f; scaleX = k; scaleY = k }
+                        .clip(box)
+                        .background(Color(0xFF1F8A46))
+                        .drawWithContent {
+                            drawContent()
+                            val w = size.width * 0.3f
+                            val left = -w + (shine / 0.35f).coerceAtMost(1f) * (size.width + w * 2)
+                            drawRect(
+                                Brush.horizontalGradient(
+                                    listOf(Color.Transparent, Color(0x59FFFFFF), Color.Transparent),
+                                    startX = left, endX = left + w
+                                )
+                            )
                         }
-                        .size(cardWidth, cardHeight)
+                        .clickable(press, indication = null) { if (version == null) onVersions() else onPlay(version) },
+                    contentAlignment = Alignment.Center
                 ) {
-                    ActionMenu(
-                        modifier = Modifier.fillMaxSize(),
-                        isVisible = isVisible,
-                        dockedSide = dockedSide,
-                        onLaunchGame = onLaunchGame,
-                        swapDirection = if (dockedSide == ActionMenuSide.END) AnimatedDirection.Right else AnimatedDirection.Left,
-                        pickUpScale = { dragState.scale },
-                        toAccountManageScreen = toAccountManageScreen,
-                        toVersionManageScreen = toVersionManageScreen,
-                        toVersionSettingsScreen = toVersionSettingsScreen
-                    )
+                    Text("PLAY", fontSize = 20.sp, fontWeight = FontWeight.Black, letterSpacing = 5.sp)
                 }
+                Column(Modifier.weight(1f), horizontalAlignment = Alignment.End) {
+                    version?.let { current ->
+                        Text("Pengaturan versi", Modifier.clickable { onVersionSettings(current) }, fontSize = 12.sp)
+                    }
+                    Text("Unofficial Modified Version", fontSize = 10.sp, color = Color(0xFFAAAAAA))
+                    Text("Bukan produk Mojang", fontSize = 10.sp, color = Color(0xFFAAAAAA))
+                }
+            }
+        }
+    }
+}
+
+// Pemandangan blok buatan sendiri (bukan aset Mojang)
+@Composable
+private fun NoiLandscape(modifier: Modifier) {
+    Canvas(modifier.background(Brush.verticalGradient(listOf(Color(0xFF101A3A), Color(0xFF3C6E9F))))) {
+        val block = size.width / 24f
+        val heights = intArrayOf(3, 3, 4, 5, 4, 3, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 3, 4, 5, 6, 5, 4, 3, 3)
+        heights.forEachIndexed { x, h ->
+            for (y in 0 until h) {
+                val color = if (y == h - 1) Color(0xFF4C8C3A) else Color(0xFF5A3E2B)
+                drawRect(color, Offset(x * block, size.height - (y + 1) * block), Size(block + 1f, block + 1f))
             }
         }
     }
@@ -293,7 +297,7 @@ private fun ContentMenu(
 }
 
 @Composable
-private fun AccountAvatarRow(
+internal fun AccountAvatarRow(
     modifier: Modifier = Modifier,
     avatarSize: Dp = 48.dp,
     placeholderSize: Dp = 40.dp,

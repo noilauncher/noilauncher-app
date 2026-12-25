@@ -18,6 +18,21 @@
 
 package com.movtery.zalithlauncher.ui.screens.main
 
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.tween
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.sp
+import com.movtery.zalithlauncher.ui.screens.content.AccountAvatarRow
+import com.movtery.zalithlauncher.ui.screens.content.FirstLoginMenu
+import androidx.compose.ui.zIndex
 import androidx.activity.compose.LocalOnBackPressedDispatcherOwner
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.Crossfade
@@ -170,6 +185,27 @@ fun MainScreen(
         color = backgroundColor,
         contentColor = onBackgroundColor()
     ) {
+        if (!isBackgroundValid) {
+            Image(
+                painterResource(R.drawable.noi_bg), null,
+                Modifier.fillMaxSize(), contentScale = ContentScale.Crop
+            )
+            //gelapkan latar di luar beranda agar teks tetap terbaca
+            if (!inLauncherScreen) Box(Modifier.fillMaxSize().background(backgroundColor().copy(alpha = 0.6f)))
+        }
+        //halaman membesar setelah portal terbuka
+        val pageIn = remember { Animatable(1f) }
+        var lastHome by remember { mutableStateOf(inLauncherScreen) }
+        LaunchedEffect(mainScreenKey) {
+            val gate = lastHome != inLauncherScreen
+            lastHome = inLauncherScreen
+            pageIn.snapTo(0f)
+            pageIn.animateTo(1f, tween(900, if (gate) 500 else 0))
+        }
+        NoiOverlay(
+            atHome = mainScreenKey == null || mainScreenKey == NormalNavKey.LauncherMain,
+            modifier = Modifier.zIndex(10f)
+        )
         Column(
             modifier = Modifier
                 .fillMaxSize()
@@ -177,12 +213,25 @@ fun MainScreen(
             TopBar(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(40.dp),
+                    .height(48.dp)
+                    .background(Brush.verticalGradient(listOf(Color(0xB30D0B14), Color.Transparent))),
                 mainScreenKey = mainScreenKey,
                 inLauncherScreen = inLauncherScreen,
                 taskRunning = taskRunning,
                 isTasksExpanded = isTaskMenuExpanded,
-                contentColor = onBackgroundColor(),
+                contentColor = if (isBackgroundValid) onBackgroundColor() else Color.White,
+                onAccount = {
+                    screenBackStackModel.mainScreen.navigateTo(
+                        screenKey = NestedNavKey.AccountManager(FirstLoginMenu.NONE),
+                        useClassEquality = true
+                    )
+                },
+                onVersions = {
+                    screenBackStackModel.mainScreen.removeAndNavigateTo(
+                        remove = NestedNavKey.VersionSettings::class,
+                        screenKey = NormalNavKey.VersionsManager
+                    )
+                },
                 onScreenBack = {
                     screenBackStackModel.mainScreen.backStack.removeFirstOrNull()
                 },
@@ -218,6 +267,14 @@ fun MainScreen(
                 modifier = Modifier
                     .fillMaxWidth()
                     .weight(1f)
+                    .graphicsLayer {
+                        val t = pageIn.value
+                        if (!inLauncherScreen) {
+                            scaleX = 0.86f + 0.14f * t
+                            scaleY = scaleX
+                            rotationX = 18f * (1f - t)
+                        }
+                    }
             ) {
                 NavStateHost(rootKey = screenBackStackModel.mainScreen) {
                     NavigationUI(
@@ -254,6 +311,8 @@ private fun <E: TitledNavKey> TopBar(
     isTasksExpanded: Boolean,
     modifier: Modifier = Modifier,
     contentColor: Color,
+    onAccount: () -> Unit,
+    onVersions: () -> Unit,
     onScreenBack: () -> Unit,
     toMainScreen: () -> Unit,
     toSettingsScreen: () -> Unit,
@@ -272,7 +331,7 @@ private fun <E: TitledNavKey> TopBar(
         LocalContentColor provides contentColor
     ) {
         ConstraintLayout(modifier = modifier) {
-            val (backCenter, title, endButtons) = createRefs()
+            val (backCenter, title, endButtons, tabs, account) = createRefs()
 
             val backDispatcher = LocalOnBackPressedDispatcherOwner.current?.onBackPressedDispatcher
 
@@ -289,7 +348,8 @@ private fun <E: TitledNavKey> TopBar(
                     visible = !inLauncherScreen
                 ) {
                     Row(modifier = Modifier.fillMaxHeight()) {
-                        Spacer(Modifier.width(12.dp))
+                        //ruang untuk logo NoiLauncher di kiri atas
+                        Spacer(Modifier.width(144.dp))
 
                         IconButton(
                             modifier = Modifier.fillMaxHeight(),
@@ -340,7 +400,9 @@ private fun <E: TitledNavKey> TopBar(
                 val softWarp = false
                 val maxLines = 1
 
-                if (parent == null) {
+                if (inLauncherScreen) {
+                    //beranda memakai akun dan tab
+                } else if (parent == null) {
                     if (festivals.isEmpty()) {
                         Text(
                             text = BuildKeys.LAUNCHER_IDENTIFIER + " · Unofficial Modified Version",
@@ -368,6 +430,31 @@ private fun <E: TitledNavKey> TopBar(
                         softWrap = softWarp,
                         maxLines = maxLines
                     )
+                }
+            }
+
+            if (inLauncherScreen) {
+                AccountAvatarRow(
+                    modifier = Modifier
+                        .constrainAs(account) {
+                            start.linkTo(parent.start, margin = 8.dp)
+                            centerVerticallyTo(parent)
+                        }
+                        .clip(MaterialTheme.shapes.medium)
+                        .clickable(onClick = onAccount),
+                    avatarSize = 28.dp,
+                    placeholderSize = 20.dp
+                )
+                Row(
+                    modifier = Modifier.constrainAs(tabs) {
+                        start.linkTo(parent.start)
+                        end.linkTo(parent.end)
+                        centerVerticallyTo(parent)
+                    }
+                ) {
+                    NoiTab("Play", 0, selected = true) {}
+                    NoiTab("Installations", 1, onClick = onVersions)
+                    NoiTab("Skins", 2, onClick = onAccount)
                 }
             }
 
@@ -446,6 +533,31 @@ private fun <E: TitledNavKey> TopBar(
             }
         }
     }
+}
+
+@Composable
+private fun NoiTab(label: String, index: Int, selected: Boolean = false, onClick: () -> Unit) {
+    val drop = remember { Animatable(0f) }
+    LaunchedEffect(Unit) { drop.animateTo(1f, tween(700, 500 + index * 70)) }
+    Text(
+        text = label,
+        modifier = Modifier
+            .graphicsLayer {
+                alpha = drop.value
+                translationY = (drop.value - 1f) * 30f
+            }
+            .clickable(onClick = onClick)
+            .padding(horizontal = 12.dp, vertical = 8.dp)
+            .drawBehind {
+                if (selected) drawRect(
+                    Color(0xFF4CCF6E),
+                    Offset(0f, size.height + 3.dp.toPx()),
+                    Size(size.width, 2.dp.toPx())
+                )
+            },
+        fontSize = 12.sp,
+        fontWeight = FontWeight.Bold
+    )
 }
 
 @Composable
