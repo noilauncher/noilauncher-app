@@ -1,5 +1,8 @@
 name: Rilis NoiLauncher
 on:
+  workflow_run:
+    workflows: ["Pasang Update"]
+    types: [completed]
   workflow_dispatch:
     inputs:
       jenis:
@@ -16,6 +19,7 @@ permissions:
 
 jobs:
   release:
+    if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'
     runs-on: ubuntu-latest
     env:
       OAUTH_CLIENT_ID: ${{ secrets.OAUTH_CLIENT_ID }}
@@ -71,7 +75,7 @@ jobs:
       - name: Buat Release
         env:
           GH_TOKEN: ${{ github.token }}
-          CATATAN: ${{ inputs.catatan }}
+          CATATAN: ${{ inputs.catatan || 'Update otomatis' }}
         run: |
           gh release create "v$V" dist/*.apk \
             --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
