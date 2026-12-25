@@ -18,6 +18,22 @@
 
 package com.movtery.zalithlauncher.ui.components
 
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.interaction.collectIsDraggedAsState
+import androidx.compose.foundation.interaction.collectIsPressedAsState
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.annotation.IntRange
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -112,7 +128,7 @@ fun SimpleTextSlider(
                 modifier = Modifier.weight(1f)
             )
         } else {
-            Slider(
+            GlassSlider(
                 value = value,
                 enabled = enabled,
                 onValueChange = { changeValue(it, false) },
@@ -205,45 +221,83 @@ fun IndicatorSlider(
     onValueChangeFinished: (() -> Unit)? = null,
     interactionSource: MutableInteractionSource = remember { MutableInteractionSource() },
     @IntRange(from = 0) steps: Int = 0,
-    colors: SliderColors = SliderDefaults.colors()
+    @Suppress("UNUSED_PARAMETER") colors: SliderColors = SliderDefaults.colors()
 ) {
-    /** Slider顶部需要裁切的像素 */
-    val sliderTopCut = with(LocalDensity.current) { 8.dp.toPx().toInt() }
-    /** Slider底部需要裁切的像素 */
-    val sliderBottomCut = with(LocalDensity.current) { 6.dp.toPx().toInt() }
-    Layout(
+    GlassSlider(
         modifier = modifier,
-        content = {
-            val state = rememberSliderState(
-                value = value,
-                steps = steps,
-                trackRange = valueRange,
-            )
-            Slider(
-                state = state,
-                onValueChange = { value ->
-                    onValueChange(value)
-                    state.value = value
-                },
-                enabled = enabled,
-                onValueChangeFinished = onValueChangeFinished,
-                interactionSource = interactionSource,
-                colors = colors,
-                thumb = {
-                    SliderDefaults.Thumb(
-                        interactionSource = interactionSource,
-                        colors = colors,
-                        enabled = enabled,
-                        thumbSize = DpSize(4.0.dp, 18.5.dp)
+        value = value,
+        onValueChange = onValueChange,
+        valueRange = valueRange,
+        enabled = enabled,
+        onValueChangeFinished = onValueChangeFinished,
+        interactionSource = interactionSource,
+        steps = steps
+    )
+}
+
+/** Slider liquid glass: tombol pil putih yang jadi lensa bening saat disentuh */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun GlassSlider(
+    value: Float,
+    onValueChange: (Float) -> Unit,
+    modifier: Modifier = Modifier,
+    valueRange: ClosedFloatingPointRange<Float> = 0f..1f,
+    enabled: Boolean = true,
+    onValueChangeFinished: (() -> Unit)? = null,
+    interactionSource: MutableInteractionSource = remember { MutableInteractionSource() },
+    steps: Int = 0
+) {
+    val pressed by interactionSource.collectIsPressedAsState()
+    val dragged by interactionSource.collectIsDraggedAsState()
+    val active = pressed || dragged
+    val bouncy = spring<Float>(dampingRatio = 0.55f, stiffness = 400f)
+    val grow by animateFloatAsState(if (active) 1.45f else 1f, bouncy, label = "grow")
+    val fill by animateFloatAsState(if (active) 0.15f else 1f, label = "fill")
+    val span = valueRange.endInclusive - valueRange.start
+    val fraction = if (span > 0f) ((value - valueRange.start) / span).coerceIn(0f, 1f) else 0f
+
+    Slider(
+        value = value,
+        onValueChange = onValueChange,
+        modifier = modifier.alpha(if (enabled) 1f else DisabledAlpha),
+        enabled = enabled,
+        onValueChangeFinished = onValueChangeFinished,
+        interactionSource = interactionSource,
+        steps = steps,
+        valueRange = valueRange,
+        thumb = {
+            Box(
+                Modifier
+                    .size(width = 36.dp, height = 24.dp)
+                    .graphicsLayer {
+                        scaleX = grow
+                        scaleY = grow
+                    }
+                    .background(Color.White.copy(alpha = fill), CircleShape)
+                    .border(
+                        1.dp,
+                        Brush.linearGradient(
+                            listOf(Color.White, Color.White.copy(alpha = 0.25f), Color.White.copy(alpha = 0.8f))
+                        ),
+                        CircleShape
                     )
-                }
             )
+        },
+        track = {
+            Box(
+                Modifier
+                    .fillMaxWidth()
+                    .height(8.dp)
+                    .background(Color(0x80787880), CircleShape)
+            ) {
+                Box(
+                    Modifier
+                        .fillMaxWidth(fraction)
+                        .fillMaxHeight()
+                        .background(Color(0xFF0A7BF5), CircleShape)
+                )
+            }
         }
-    ) { measurables, constraints ->
-        val placeable = measurables.first().measure(constraints)
-        val newHeight = (placeable.height - sliderTopCut - sliderBottomCut).coerceAtLeast(0)
-        layout(placeable.width, newHeight) {
-            placeable.place(0, -sliderTopCut)
-        }
-    }
+    )
 }

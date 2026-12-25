@@ -18,6 +18,13 @@
 
 package com.movtery.zalithlauncher.ui.screens.main
 
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.animation.core.Animatable
@@ -194,13 +201,15 @@ fun MainScreen(
             if (!inLauncherScreen) Box(Modifier.fillMaxSize().background(backgroundColor().copy(alpha = 0.6f)))
         }
         //halaman membesar setelah portal terbuka
-        val pageIn = remember { Animatable(1f) }
+        val pageIn = remember(mainScreenKey) { Animatable(0f) }
+        val isSettings = mainScreenKey is NestedNavKey.Settings
         var lastHome by remember { mutableStateOf(inLauncherScreen) }
         LaunchedEffect(mainScreenKey) {
             val gate = lastHome != inLauncherScreen
             lastHome = inLauncherScreen
-            pageIn.snapTo(0f)
-            pageIn.animateTo(1f, tween(900, if (gate) 500 else 0))
+            pageIn.animateTo(
+                1f, tween(if (isSettings) 1100 else 900, if (gate) 500 else 0, LinearEasing)
+            )
         }
         NoiOverlay(
             atHome = mainScreenKey == null || mainScreenKey == NormalNavKey.LauncherMain,
@@ -213,7 +222,7 @@ fun MainScreen(
             TopBar(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(48.dp)
+                    .height(56.dp)
                     .background(Brush.verticalGradient(listOf(Color(0xB30D0B14), Color.Transparent))),
                 mainScreenKey = mainScreenKey,
                 inLauncherScreen = inLauncherScreen,
@@ -268,13 +277,14 @@ fun MainScreen(
                     .fillMaxWidth()
                     .weight(1f)
                     .graphicsLayer {
-                        val t = pageIn.value
-                        if (!inLauncherScreen) {
+                        val t = FastOutSlowInEasing.transform(pageIn.value)
+                        if (!inLauncherScreen && !isSettings) {
                             scaleX = 0.86f + 0.14f * t
                             scaleY = scaleX
                             rotationX = 18f * (1f - t)
                         }
                     }
+                    .blockAssemble(isSettings) { pageIn.value }
             ) {
                 NavStateHost(rootKey = screenBackStackModel.mainScreen) {
                     NavigationUI(
@@ -443,7 +453,9 @@ private fun <E: TitledNavKey> TopBar(
                         .clip(MaterialTheme.shapes.medium)
                         .clickable(onClick = onAccount),
                     avatarSize = 28.dp,
-                    placeholderSize = 20.dp
+                    placeholderSize = 20.dp,
+                    textSpacer = 0.dp,
+                    verticalPadding = 2.dp
                 )
                 Row(
                     modifier = Modifier.constrainAs(tabs) {
@@ -534,6 +546,40 @@ private fun <E: TitledNavKey> TopBar(
         }
     }
 }
+
+/**
+ * Halaman tersusun dari blok-blok: gelombang diagonal dari kiri atas,
+ * tiap blok membesar dari tengah dengan kilau emas.
+ */
+private fun Modifier.blockAssemble(enabled: Boolean, progress: () -> Float): Modifier =
+    drawWithContent {
+        val p = progress()
+        if (!enabled || p >= 1f) {
+            drawContent()
+            return@drawWithContent
+        }
+        val cell = 44.dp.toPx()
+        val cols = (size.width / cell).toInt() + 1
+        val rows = (size.height / cell).toInt() + 1
+        val shown = Path()
+        val glows = ArrayList<Pair<Rect, Float>>()
+        for (y in 0 until rows) for (x in 0 until cols) {
+            val delay = (x + y).toFloat() / (cols + rows) * 0.7f
+            val t = ((p - delay) / 0.3f).coerceIn(0f, 1f)
+            if (t <= 0f) continue
+            val half = cell / 2f * FastOutSlowInEasing.transform(t)
+            val cx = (x + 0.5f) * cell
+            val cy = (y + 0.5f) * cell
+            val rect = Rect(cx - half, cy - half, cx + half, cy + half)
+            shown.addRect(rect)
+            if (t < 1f) glows.add(rect to 1f - t)
+        }
+        clipPath(shown) { this@drawWithContent.drawContent() }
+        glows.forEach { (rect, a) ->
+            drawRect(Color(0xFFFFC7A1), rect.topLeft, rect.size, alpha = a * 0.35f)
+            drawRect(Color(0xFFFFE9C9), rect.topLeft, rect.size, alpha = a, style = Stroke(1.5.dp.toPx()))
+        }
+    }
 
 @Composable
 private fun NoiTab(label: String, index: Int, selected: Boolean = false, onClick: () -> Unit) {

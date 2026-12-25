@@ -100,19 +100,12 @@ fun GameSettingsScreen(
 
                     SwitchSettingsCard(
                         modifier = Modifier.fillMaxWidth(),
-                        position = CardPosition.Middle,
+                        position = CardPosition.Bottom,
                         unit = GameSettings.skipGameIntegrityCheck,
                         title = stringResource(R.string.settings_game_skip_game_integrity_check_title),
                         summary = stringResource(R.string.settings_game_skip_game_integrity_check_summary)
                     )
 
-                    TextInputSettingsCard(
-                        modifier = Modifier.fillMaxWidth(),
-                        position = CardPosition.Bottom,
-                        unit = GameSettings.versionCustomInfo,
-                        title = stringResource(R.string.settings_game_version_custom_info_title),
-                        summary = stringResource(R.string.settings_game_version_custom_info_summary)
-                    )
                 }
             }
 
@@ -259,7 +252,7 @@ fun GameSettingsScreen(
 
                     IntSliderSettingsCard(
                         modifier = Modifier.fillMaxWidth(),
-                        position = CardPosition.Middle,
+                        position = CardPosition.Bottom,
                         unit = GameSettings.logTextSize,
                         title = stringResource(R.string.settings_game_log_text_size_title),
                         summary = stringResource(R.string.settings_game_log_text_size_summary),
@@ -268,16 +261,6 @@ fun GameSettingsScreen(
                         fineTuningControl = true
                     )
 
-                    IntSliderSettingsCard(
-                        modifier = Modifier.fillMaxWidth(),
-                        position = CardPosition.Bottom,
-                        unit = GameSettings.logBufferFlushInterval,
-                        title = stringResource(R.string.settings_game_log_buffer_flush_interval_title),
-                        summary = stringResource(R.string.settings_game_log_buffer_flush_interval_summary),
-                        valueRange = GameSettings.logBufferFlushInterval.floatRange,
-                        suffix = "ms",
-                        fineTuningControl = true
-                    )
                 }
             }
         }

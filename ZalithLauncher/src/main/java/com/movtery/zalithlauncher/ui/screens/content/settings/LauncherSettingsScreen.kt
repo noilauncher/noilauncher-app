@@ -217,13 +217,6 @@ fun LauncherSettingsScreen(
                         }
                     )
 
-                    SwitchSettingsCard(
-                        modifier = Modifier.fillMaxWidth(),
-                        position = CardPosition.Middle,
-                        unit = LauncherSettings.launcherFestivalEffects,
-                        title = stringResource(R.string.settings_launcher_festivals_effects_title),
-                        summary = stringResource(R.string.settings_launcher_festivals_effects_summary)
-                    )
 
                     SwitchSettingsCard(
                         modifier = Modifier.fillMaxWidth(),
@@ -359,47 +352,9 @@ fun LauncherSettingsScreen(
                         .fillMaxWidth()
                         .animated(ctx)
                 ) {
-                    //这些镜像源都是为了改善中国大陆内陆的网络环境而存在的
-                    //境外不需要这些镜像源，反而可能拖慢境外的下载速度
-                    //所以不应该向中国境外开放这些选项
-                    val isChinaMainland = remember { isChinaMainland() }
-                    if (isChinaMainland) {
-                        ListSettingsCard(
-                            modifier = Modifier.fillMaxWidth(),
-                            position = CardPosition.Top,
-                            unit = LauncherSettings.gameDownloadSource,
-                            items = MirrorSourceType.entries,
-                            title = stringResource(R.string.settings_launcher_mirror_game_source_title),
-                            getItemText = { stringResource(it.textRes) }
-                        )
-
-                        ListSettingsCard(
-                            modifier = Modifier.fillMaxWidth(),
-                            position = CardPosition.Middle,
-                            unit = LauncherSettings.addonPlatformSource,
-                            items = MirrorSourceType.entries,
-                            title = stringResource(R.string.settings_launcher_mirror_addon_platform_source_title),
-                            getItemText = { stringResource(it.textRes) }
-                        )
-                    }
-
-                    IntSliderSettingsCard(
-                        modifier = Modifier.fillMaxWidth(),
-                        position = if (isChinaMainland) {
-                            CardPosition.Middle
-                        } else {
-                            CardPosition.Top
-                        },
-                        unit = LauncherSettings.launcherLogRetentionDays,
-                        title = stringResource(R.string.settings_launcher_log_retention_days_title),
-                        summary = stringResource(R.string.settings_launcher_log_retention_days_summary),
-                        valueRange = LauncherSettings.launcherLogRetentionDays.floatRange,
-                        suffix = stringResource(R.string.unit_day)
-                    )
-
                     SettingsCard(
                         modifier = Modifier.fillMaxWidth(),
-                        position = CardPosition.Bottom,
+                        position = CardPosition.Single,
                         title = stringResource(R.string.settings_launcher_log_share_title),
                         summary = stringResource(R.string.settings_launcher_log_share_summary),
                         onClick = {

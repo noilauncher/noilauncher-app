@@ -41,16 +41,16 @@ fun DefaultSwitch(
     val source = interactionSource ?: remember { MutableInteractionSource() }
     val pressed by source.collectIsPressedAsState()
     val bouncy = spring<Float>(dampingRatio = 0.55f, stiffness = 400f)
-    val scaleX by animateFloatAsState(if (pressed) 1.34f else 1f, bouncy, label = "sx")
+    val scaleX by animateFloatAsState(if (pressed) 1.3f else 1f, bouncy, label = "sx")
     val scaleY by animateFloatAsState(if (pressed) 1.46f else 1f, bouncy, label = "sy")
     val fill by animateFloatAsState(if (pressed) 0.12f else 1f, label = "fill")
     val x by animateDpAsState(
-        if (checked) 23.dp else 2.dp,
+        if (checked) 24.dp else 2.dp,
         spring(dampingRatio = 0.65f, stiffness = 350f), label = "x"
     )
     val track by animateColorAsState(
-        if (checked) MaterialTheme.colorScheme.primary
-        else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.14f), label = "track"
+        if (checked) Color(0xFF38B449)
+        else Color(0xFF57575E), label = "track"
     )
     val rim = if (pressed) {
         Brush.linearGradient(listOf(Color(0xCC46B9FF), Color.White, Color(0xBBFF7DB9)))
@@ -61,7 +61,7 @@ fun DefaultSwitch(
     Box(
         modifier = modifier
             .alpha(if (enabled) 1f else 0.4f)
-            .size(width = 62.dp, height = 40.dp)
+            .size(width = 64.dp, height = 40.dp)
             .toggleable(
                 value = checked,
                 enabled = enabled,
@@ -72,11 +72,11 @@ fun DefaultSwitch(
             ),
         contentAlignment = Alignment.CenterStart
     ) {
-        Box(Modifier.size(width = 62.dp, height = 28.dp).background(track, CircleShape))
+        Box(Modifier.size(width = 64.dp, height = 28.dp).background(track, CircleShape))
         Box(
             Modifier
                 .offset(x = x)
-                .size(width = 37.dp, height = 24.dp)
+                .size(width = 38.dp, height = 24.dp)
                 .graphicsLayer {
                     this.scaleX = scaleX
                     this.scaleY = scaleY

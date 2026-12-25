@@ -303,12 +303,13 @@ internal fun AccountAvatarRow(
     placeholderSize: Dp = 40.dp,
     textSpacer: Dp = 4.dp,
     refreshKey: Any? = null,
+    verticalPadding: Dp = 8.dp,
 ) {
     val account0 by AccountsManager.currentAccountFlow.collectAsStateWithLifecycle()
     val account = account0
 
     Row(
-        modifier = modifier.padding(all = 8.dp),
+        modifier = modifier.padding(horizontal = 8.dp, vertical = verticalPadding),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp)
     ) {

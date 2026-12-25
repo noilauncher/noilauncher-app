@@ -82,7 +82,7 @@ fun NoiOverlay(atHome: Boolean, modifier: Modifier = Modifier) {
         val move = tween<androidx.compose.ui.unit.Dp>(900, easing = CubicBezierEasing(0.77f, 0f, 0.18f, 1f))
         val width by animateDpAsState(if (atHome) maxWidth * 0.48f else 120.dp, move, label = "w")
         val x by animateDpAsState(if (atHome) maxWidth * 0.26f else 12.dp, move, label = "x")
-        val y by animateDpAsState(if (atHome) maxHeight * 0.55f else 15.dp, move, label = "y")
+        val y by animateDpAsState(if (atHome) maxHeight * 0.55f else 19.dp, move, label = "y")
 
         Canvas(Modifier.fillMaxSize()) {
             val p = portal.value

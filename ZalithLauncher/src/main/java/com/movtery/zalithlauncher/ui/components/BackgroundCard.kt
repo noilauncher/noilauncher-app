@@ -18,6 +18,26 @@
 
 package com.movtery.zalithlauncher.ui.components
 
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.FilterQuality
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.drawscope.clipRect
+import androidx.compose.ui.layout.findRootCoordinates
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInRoot
+import androidx.compose.ui.platform.LocalResources
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.IntSize
+import com.movtery.zalithlauncher.R
+import com.movtery.zalithlauncher.viewmodel.LocalBackgroundViewModel
+import kotlin.math.roundToInt
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.foundation.BorderStroke
@@ -56,10 +76,10 @@ private fun flatCardElevation() = CardDefaults.cardElevation(
 private val glassRim = BorderStroke(
     1.5.dp,
     Brush.verticalGradient(
-        0f to Color.White.copy(alpha = 0.30f),
+        0f to Color.White.copy(alpha = 0.65f),
         0.2f to Color(0x61707070),
         0.85f to Color(0x61707070),
-        1f to Color.White.copy(alpha = 0.14f)
+        1f to Color.White.copy(alpha = 0.40f)
     )
 )
 
@@ -81,15 +101,20 @@ fun BackgroundCard(
     border: BorderStroke? = null,
     content: @Composable ColumnScope.() -> Unit
 ) {
+    val frosted = LocalBackgroundViewModel.current?.isValid != true
     Card(
         modifier = modifier,
         shape = shape,
-        colors = colors,
+        colors = if (frosted) colors.copy(
+            containerColor = Color.Transparent,
+            disabledContainerColor = Color.Transparent
+        ) else colors,
         elevation = elevation,
         border = border ?: glassRim,
     ) {
         Column(
-            modifier = Modifier.backgroundGlass(blur, colors.containerColor, influencedByBackground),
+            modifier = if (frosted) Modifier.frostedNoi(colors.containerColor)
+            else Modifier.backgroundGlass(blur, colors.containerColor, influencedByBackground),
             content = content
         )
     }
@@ -116,20 +141,63 @@ fun BackgroundCard(
     enabled: Boolean = true,
     content: @Composable @UiComposable ColumnScope.() -> Unit
 ) {
+    val frosted = LocalBackgroundViewModel.current?.isValid != true
     Card(
         modifier = modifier,
         shape = shape,
-        colors = colors,
+        colors = if (frosted) colors.copy(
+            containerColor = Color.Transparent,
+            disabledContainerColor = Color.Transparent
+        ) else colors,
         elevation = elevation,
         border = border ?: glassRim,
         onClick = onClick,
         enabled = enabled,
     ) {
         Column(
-            modifier = Modifier.backgroundGlass(blur, colors.containerColor, influencedByBackground),
+            modifier = if (frosted) Modifier.frostedNoi(colors.containerColor)
+            else Modifier.backgroundGlass(blur, colors.containerColor, influencedByBackground),
             content = content
         )
     }
+}
+
+/** Kaca buram: potongan latar (diperkecil agar blur) tepat di posisi kartu, lalu diberi tint */
+@Composable
+private fun Modifier.frostedNoi(tint: Color): Modifier {
+    val resources = LocalResources.current
+    val image = remember(resources) {
+        var bitmap = BitmapFactory.decodeResource(resources, R.drawable.noi_bg)
+        while (bitmap.width > 120) {
+            bitmap = Bitmap.createScaledBitmap(bitmap, bitmap.width / 2, bitmap.height / 2, true)
+        }
+        bitmap.asImageBitmap()
+    }
+    var position by remember { mutableStateOf(Offset.Zero) }
+    var root by remember { mutableStateOf(IntSize.Zero) }
+    return this
+        .onGloballyPositioned {
+            position = it.positionInRoot()
+            root = it.findRootCoordinates().size
+        }
+        .drawBehind {
+            if (root.width > 0) clipRect {
+                val scale = maxOf(root.width / image.width.toFloat(), root.height / image.height.toFloat())
+                val w = image.width * scale
+                val h = image.height * scale
+                drawImage(
+                    image,
+                    dstOffset = IntOffset(
+                        ((root.width - w) / 2f - position.x).roundToInt(),
+                        ((root.height - h) / 2f - position.y).roundToInt()
+                    ),
+                    dstSize = IntSize(w.roundToInt(), h.roundToInt()),
+                    filterQuality = FilterQuality.Medium
+                )
+            }
+            drawRect(tint.copy(alpha = 0.58f))
+            drawRect(Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.10f), Color.Transparent)))
+        }
 }
 
 /**

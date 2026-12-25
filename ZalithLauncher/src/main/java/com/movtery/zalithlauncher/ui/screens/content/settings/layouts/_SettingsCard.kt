@@ -155,7 +155,7 @@ enum class CardPosition {
 fun rememberSettingsCardShape(
     position: CardPosition,
     outerShape: Dp = 28.dp,
-    innerShape: Dp = 4.dp
+    innerShape: Dp = 10.dp
 ): Shape {
     return remember(position, outerShape, innerShape) {
         when (position) {
@@ -206,7 +206,7 @@ fun SettingsCard(
     modifier: Modifier = Modifier,
     position: CardPosition,
     outerShape: Dp = 28.dp,
-    innerShape: Dp = 4.dp,
+    innerShape: Dp = 10.dp,
     content: @Composable ColumnScope.() -> Unit
 ) {
     val shape = rememberSettingsCardShape(position, outerShape, innerShape)
@@ -223,7 +223,7 @@ fun SettingsCard(
     modifier: Modifier = Modifier,
     position: CardPosition,
     outerShape: Dp = 28.dp,
-    innerShape: Dp = 4.dp,
+    innerShape: Dp = 10.dp,
     onClick: () -> Unit,
     enabled: Boolean = true,
     content: @Composable ColumnScope.() -> Unit
@@ -248,7 +248,7 @@ fun SettingsCard(
     titleStyle: TextStyle = MaterialTheme.typography.titleSmall,
     summaryStyle: TextStyle = MaterialTheme.typography.labelSmall,
     outerShape: Dp = 28.dp,
-    innerShape: Dp = 4.dp,
+    innerShape: Dp = 10.dp,
     innerPadding: PaddingValues = PaddingValues(all = 16.dp),
     onClick: () -> Unit,
     trailingIcon: (@Composable RowScope.() -> Unit)? = null,
