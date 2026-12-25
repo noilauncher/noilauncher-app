@@ -52,6 +52,7 @@ import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberSliderState
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
@@ -257,15 +258,20 @@ fun GlassSlider(
     val span = valueRange.endInclusive - valueRange.start
     val fraction = if (span > 0f) ((value - valueRange.start) / span).coerceIn(0f, 1f) else 0f
 
+    val state = rememberSliderState(value = value, steps = steps, trackRange = valueRange)
+    //ikuti nilai dari luar, misalnya tombol panah
+    SideEffect { state.value = value }
+
     Slider(
-        value = value,
-        onValueChange = onValueChange,
+        state = state,
+        onValueChange = { new ->
+            onValueChange(new)
+            state.value = new
+        },
         modifier = modifier.alpha(if (enabled) 1f else DisabledAlpha),
         enabled = enabled,
         onValueChangeFinished = onValueChangeFinished,
         interactionSource = interactionSource,
-        steps = steps,
-        valueRange = valueRange,
         thumb = {
             Box(
                 Modifier
